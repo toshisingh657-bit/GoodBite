@@ -1,12 +1,137 @@
+<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GoodBite</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&display=swap" rel="stylesheet">
 <style>
-  body { font-family: sans-serif; background: #f1f8f1; text-align: center; max-width: 600px; margin: auto; padding: 40px 20px; }
-  h1 { color: #2e7d32; font-size: 48px; }
-  a { display: block; background: #2e7d32; color: white; padding: 14px; margin: 12px 0; border-radius: 8px; text-decoration: none; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font-family: "Baloo 2", sans-serif; background: #f3faec; color: #173d2a; font-size: 18px; }
+  header { background: linear-gradient(135deg, #1b7a46, #0f4d3a); color: white; text-align: center; padding: 50px 20px 70px; border-radius: 0 0 50% 50% / 0 0 50px 50px; }
+  header h1 { font-size: clamp(52px, 12vw, 96px); margin: 0; line-height: 1; }
+  .plate { font-size: clamp(40px, 10vw, 76px); }
+  .big { display: inline-block; background: #ffb300; color: #173d2a; padding: 12px 28px; border-radius: 40px; text-decoration: none; font-weight: 800; margin: 6px; }
+  main { max-width: 720px; margin: auto; padding: 20px; }
+  h2 { text-align: center; font-size: 32px; }
+  .steps { display: flex; flex-wrap: wrap; gap: 14px; }
+  .steps div { flex: 1 1 180px; text-align: center; padding: 18px; border-radius: 24px; font-size: 20px; }
+  .steps span { display: block; font-size: 52px; }
+  form { background: white; padding: 24px; border-radius: 24px; border-top: 10px solid #ffb300; display: grid; gap: 12px; }
+  input { width: 100%; padding: 12px; border: 2px solid #cfe5c4; border-radius: 12px; font: inherit; }
+  button { background: #e53935; color: white; border: 0; border-radius: 30px; padding: 10px 22px; font: inherit; font-weight: 800; cursor: pointer; }
+  ul { list-style: none; padding: 0; }
+  li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; background: white; margin-top: 14px; padding: 16px; border-radius: 20px; border: 3px solid #9ccc65; }
+  li.urgent { border-color: #e53935; background: #ffebee; }
+  li .pic { font-size: 46px; }
+  li .text { flex: 1 1 220px; }
+  footer { text-align: center; padding: 30px; background: #173d2a; color: white; }
+  footer a { color: #ffb300; }
 </style>
 
-<h1>GoodBite</h1>
-<p>Connecting surplus food with people before it spoils.</p>
-<a href="/donate.html">Donate or claim food</a>
-<a href="/impact">See our impact</a>
+<header>
+  <div class="plate">🍛 🥖 🍎 🥗</div>
+  <h1>GoodBite</h1>
+  <p>Share extra food before it spoils.</p>
+  <a class="big" href="#donate">Donate food</a>
+  <a class="big" href="#available">Find food</a>
+</header>
+
+<main>
+  <h2>How it works</h2>
+  <div class="steps">
+    <div style="background:#ffe9b0"><span>📝</span>Post your extra food</div>
+    <div style="background:#d9f0c8"><span>🤝</span>An NGO claims it</div>
+    <div style="background:#ffd6cf"><span>🛵</span>It gets delivered</div>
+  </div>
+
+  <h2 id="donate">Donate food</h2>
+  <form id="form">
+    <input id="food" placeholder="Food, like rice or bread" required>
+    <input id="quantity" type="number" min="1" placeholder="Quantity" required>
+    <input id="place" placeholder="Pickup area and city" required>
+    <label>Safe until <input id="until" type="datetime-local" required></label>
+    <button>Donate</button>
+  </form>
+
+  <h2 id="available">Available food</h2>
+  <input id="area" placeholder="🔍 Search by area">
+  <ul id="list"></ul>
+</main>
+
+<footer>Made with 💚 for Cosmo Hacks 2026. <a href="/impact">See our impact</a></footer>
+
+<script>
+function picture(text) {
+  const t = text.toLowerCase();
+  if (t.includes("rice")) return "🍚";
+  if (t.includes("bread")) return "🍞";
+  if (t.includes("fruit") || t.includes("apple")) return "🍎";
+  if (t.includes("roti")) return "🫓";
+  return "🍲";
+}
+
+async function show() {
+  const res = await fetch("/donations");
+  const items = await res.json();
+  list.textContent = "";
+  for (const d of items) {
+    if (!d.place.toLowerCase().includes(area.value.toLowerCase())) continue;
+    const li = document.createElement("li");
+    const pic = document.createElement("span");
+    pic.className = "pic";
+    pic.textContent = picture(d.food);
+    const text = document.createElement("span");
+    text.className = "text";
+    const who = d.claimed_by ? " by " + d.claimed_by : "";
+    text.textContent = d.food + " (" + d.quantity + ") in " + d.place + ", safe until " + new Date(d.safe_until).toLocaleString() + ". " + d.status + who;
+    if (new Date(d.safe_until) - new Date() < 2 * 60 * 60 * 1000) {
+      li.className = "urgent";
+      text.prepend("URGENT: ");
+    }
+    const map = document.createElement("a");
+    map.textContent = "📍 Map";
+    map.href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(d.place);
+    map.target = "_blank";
+    li.append(pic, text, map);
+    const next = { Posted: "Claimed", Claimed: "Delivered" }[d.status];
+    if (next) {
+      const button = document.createElement("button");
+      button.textContent = "Mark " + next;
+      button.onclick = async () => {
+        let name = "";
+        if (next === "Claimed") {
+          name = prompt("Your NGO or volunteer name");
+          if (!name) return;
+        }
+        await fetch("/donations/" + d.id + "/" + next, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name })
+        });
+        show();
+      };
+      li.append(button);
+    }
+    list.append(li);
+  }
+  if (!list.children.length) list.textContent = "No food here yet. Donate the first one above.";
+}
+
+area.oninput = show;
+
+form.onsubmit = async (e) => {
+  e.preventDefault();
+  const time = new Date(until.value);
+  if (time <= new Date()) return alert("Choose a future date and time");
+  const res = await fetch("/donations", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ food: food.value, quantity: Number(quantity.value), place: place.value, safe_until: time.toISOString() })
+  });
+  if (!res.ok) return alert("Not saved: " + await res.text());
+  form.reset();
+  show();
+};
+
+show();
+</script>
