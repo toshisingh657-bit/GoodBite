@@ -1,7 +1,23 @@
-<h1>Donate food</h1>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { font-family: sans-serif; background: #f1f8f1; color: #222; max-width: 600px; margin: auto; padding: 20px; }
+  h1 { color: #2e7d32; text-align: center; }
+  form { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px #0002; display: grid; gap: 12px; }
+  input { padding: 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 16px; }
+  label input { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; }
+  button { background: #2e7d32; color: white; border: 0; border-radius: 8px; padding: 10px 14px; cursor: pointer; }
+  ul { list-style: none; padding: 0; }
+  li { background: white; margin-top: 12px; padding: 14px; border-radius: 10px; border-left: 6px solid #f9a825; }
+  li.urgent { border-left-color: #c62828; background: #ffebee; }
+  li button { margin-left: 8px; }
+</style>
+
+<h1>GoodBite - Donate Food</h1>
 <form id="form">
   <input id="food" placeholder="Food" required>
   <input id="quantity" type="number" min="1" placeholder="Quantity" required>
+  <input id="place" placeholder="Pickup area" required>
   <label>Safe until <input id="until" type="datetime-local" required></label>
   <button>Donate</button>
 </form>
@@ -14,7 +30,11 @@ async function show() {
   list.textContent = "";
   for (const d of items) {
     const li = document.createElement("li");
-    li.textContent = d.food + " - " + d.quantity + " - safe until " + new Date(d.safe_until).toLocaleString() + " [" + d.status + "] ";
+    li.textContent = d.food + " - " + d.quantity + " - " + d.place + " - safe until " + new Date(d.safe_until).toLocaleString() + " [" + d.status + "] ";
+    if (new Date(d.safe_until) - new Date() < 2 * 60 * 60 * 1000) {
+      li.className = "urgent";
+      li.prepend("URGENT: ");
+    }
     const next = { Posted: "Claimed", Claimed: "Delivered" }[d.status];
     if (next) {
       const button = document.createElement("button");
@@ -36,7 +56,7 @@ form.onsubmit = async (e) => {
   const res = await fetch("/donations", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ food: food.value, quantity: Number(quantity.value), safe_until: time.toISOString() })
+    body: JSON.stringify({ food: food.value, quantity: Number(quantity.value), place: place.value, safe_until: time.toISOString() })
   });
   if (!res.ok) return alert("Not saved: " + await res.text());
   form.reset();

@@ -6,7 +6,7 @@ app.use(express.json());
 app.use(express.static("public"));
 
 const db = new DatabaseSync("donations.db");
-db.exec("CREATE TABLE IF NOT EXISTS donations (id INTEGER PRIMARY KEY, food TEXT, quantity INTEGER, safe_until TEXT, status TEXT DEFAULT 'Posted')");
+db.exec("CREATE TABLE IF NOT EXISTS donations (id INTEGER PRIMARY KEY, food TEXT, quantity INTEGER, place TEXT, safe_until TEXT, status TEXT DEFAULT 'Posted')");
 
 app.get("/", (req, res) => res.redirect("/donate.html"));
 
@@ -16,13 +16,12 @@ app.get("/donations", (req, res) => {
 });
 
 app.post("/donations", (req, res) => {
-  const { food, quantity, safe_until } = req.body || {};
-  if (!food || !quantity || !safe_until) return res.status(400).send("all fields needed");
-  db.prepare("INSERT INTO donations (food, quantity, safe_until) VALUES (?, ?, ?)").run(food, quantity, safe_until);
-  res.json({ food, quantity, safe_until });
+  const { food, quantity, place, safe_until } = req.body || {};
+  if (!food || !quantity || !place || !safe_until) return res.status(400).send("all fields needed");
+  db.prepare("INSERT INTO donations (food, quantity, place, safe_until) VALUES (?, ?, ?, ?)").run(food, quantity, place, safe_until);
+  res.json({ ok: true });
 });
 
-// move a donation one step forward
 app.post("/donations/:id/:status", (req, res) => {
   const { id, status } = req.params;
   const before = { Claimed: "Posted", Delivered: "Claimed" }[status];
