@@ -6,7 +6,7 @@ app.use(express.json());
 app.use(express.static("public"));
 
 const db = new DatabaseSync("donations.db");
-db.exec("CREATE TABLE IF NOT EXISTS donations (id INTEGER PRIMARY KEY, food TEXT, quantity INTEGER, place TEXT, safe_until TEXT, status TEXT DEFAULT 'Posted')");
+db.exec("CREATE TABLE IF NOT EXISTS donations (id INTEGER PRIMARY KEY, food TEXT, quantity INTEGER, place TEXT, safe_until TEXT, status TEXT DEFAULT 'Posted', claimed_by TEXT)");
 
 app.get("/", (req, res) => res.redirect("/donate.html"));
 
@@ -24,9 +24,15 @@ app.post("/donations", (req, res) => {
 
 app.post("/donations/:id/:status", (req, res) => {
   const { id, status } = req.params;
-  const before = { Claimed: "Posted", Delivered: "Claimed" }[status];
-  if (!before) return res.status(400).send("bad status");
-  db.prepare("UPDATE donations SET status = ? WHERE id = ? AND status = ?").run(status, id, before);
+  if (status === "Claimed") {
+    const name = req.body && req.body.name;
+    if (!name) return res.status(400).send("name needed");
+    db.prepare("UPDATE donations SET status = 'Claimed', claimed_by = ? WHERE id = ? AND status = 'Posted'").run(name, id);
+  } else if (status === "Delivered") {
+    db.prepare("UPDATE donations SET status = 'Delivered' WHERE id = ? AND status = 'Claimed'").run(id);
+  } else {
+    return res.status(400).send("bad status");
+  }
   res.json({ ok: true });
 });
 

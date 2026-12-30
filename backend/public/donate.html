@@ -33,7 +33,8 @@ async function show() {
   for (const d of items) {
     if (!d.place.toLowerCase().includes(area.value.toLowerCase())) continue;
     const li = document.createElement("li");
-    li.textContent = d.food + " - " + d.quantity + " - " + d.place + " - safe until " + new Date(d.safe_until).toLocaleString() + " [" + d.status + "] ";
+    const who = d.claimed_by ? " by " + d.claimed_by : "";
+    li.textContent = d.food + " - " + d.quantity + " - " + d.place + " - safe until " + new Date(d.safe_until).toLocaleString() + " [" + d.status + who + "] ";
     if (new Date(d.safe_until) - new Date() < 2 * 60 * 60 * 1000) {
       li.className = "urgent";
       li.prepend("URGENT: ");
@@ -48,7 +49,16 @@ async function show() {
       const button = document.createElement("button");
       button.textContent = "Mark " + next;
       button.onclick = async () => {
-        await fetch("/donations/" + d.id + "/" + next, { method: "POST" });
+        let name = "";
+        if (next === "Claimed") {
+          name = prompt("Your NGO or volunteer name");
+          if (!name) return;
+        }
+        await fetch("/donations/" + d.id + "/" + next, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name })
+        });
         show();
       };
       li.append(button);
