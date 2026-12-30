@@ -2,6 +2,7 @@
 <form id="form">
   <input id="food" placeholder="Food" required>
   <input id="quantity" type="number" min="1" placeholder="Quantity" required>
+  <label>Safe until <input id="until" type="datetime-local" required></label>
   <button>Donate</button>
 </form>
 <ul id="list"></ul>
@@ -13,18 +14,31 @@ async function show() {
   list.textContent = "";
   for (const d of items) {
     const li = document.createElement("li");
-    li.textContent = d.food + " - " + d.quantity;
+    li.textContent = d.food + " - " + d.quantity + " - safe until " + new Date(d.safe_until).toLocaleString() + " [" + d.status + "] ";
+    const next = { Posted: "Claimed", Claimed: "Delivered" }[d.status];
+    if (next) {
+      const button = document.createElement("button");
+      button.textContent = "Mark " + next;
+      button.onclick = async () => {
+        await fetch("/donations/" + d.id + "/" + next, { method: "POST" });
+        show();
+      };
+      li.append(button);
+    }
     list.append(li);
   }
 }
 
 form.onsubmit = async (e) => {
   e.preventDefault();
-  await fetch("/donations", {
+  const time = new Date(until.value);
+  if (time <= new Date()) return alert("Choose a future date and time");
+  const res = await fetch("/donations", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ food: food.value, quantity: Number(quantity.value) })
+    body: JSON.stringify({ food: food.value, quantity: Number(quantity.value), safe_until: time.toISOString() })
   });
+  if (!res.ok) return alert("Not saved: " + await res.text());
   form.reset();
   show();
 };
