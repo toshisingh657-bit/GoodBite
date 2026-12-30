@@ -1,0 +1,33 @@
+<h1>Donate food</h1>
+<form id="form">
+  <input id="food" placeholder="Food" required>
+  <input id="quantity" type="number" min="1" placeholder="Quantity" required>
+  <button>Donate</button>
+</form>
+<ul id="list"></ul>
+
+<script>
+async function show() {
+  const res = await fetch("/donations");
+  const items = await res.json();
+  list.textContent = "";
+  for (const d of items) {
+    const li = document.createElement("li");
+    li.textContent = d.food + " - " + d.quantity;
+    list.append(li);
+  }
+}
+
+form.onsubmit = async (e) => {
+  e.preventDefault();
+  await fetch("/donations", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ food: food.value, quantity: Number(quantity.value) })
+  });
+  form.reset();
+  show();
+};
+
+show();
+</script>
