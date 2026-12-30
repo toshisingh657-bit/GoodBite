@@ -12,7 +12,7 @@ app.get("/", (req, res) => res.redirect("/donate.html"));
 
 app.get("/donations", (req, res) => {
   const now = new Date().toISOString();
-  res.json(db.prepare("SELECT * FROM donations WHERE safe_until > ? ORDER BY safe_until").all(now));
+  res.json(db.prepare("SELECT * FROM donations WHERE safe_until > ? AND status != 'Delivered' ORDER BY safe_until").all(now));
 });
 
 app.post("/donations", (req, res) => {
@@ -28,6 +28,11 @@ app.post("/donations/:id/:status", (req, res) => {
   if (!before) return res.status(400).send("bad status");
   db.prepare("UPDATE donations SET status = ? WHERE id = ? AND status = ?").run(status, id, before);
   res.json({ ok: true });
+});
+
+app.get("/impact", (req, res) => {
+  const row = db.prepare("SELECT COUNT(*) AS count, TOTAL(quantity) AS total FROM donations WHERE status = 'Delivered'").get();
+  res.send("<h1>GoodBite Impact</h1><p>Donations delivered: " + row.count + "</p><p>Total quantity: " + row.total + "</p><a href='/donate.html'>Back</a>");
 });
 
 const port = process.env.PORT || 3000;
