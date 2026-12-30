@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GoodBite</title>
+<link rel="stylesheet" href="style.css">
+<body>
+<header><div class="pics">🥘 📍 🛵</div><h1>Find food</h1><p>Claim it before it spoils.</p></header>
+<main>
+<input id="area" placeholder="Search by area">
+<ul id="list"></ul>
+</main>
+<script src="nav.js"></script>
+<script>
+function picture(text) {
+  const t = text.toLowerCase();
+  if (t.includes("rice")) return "🍚";
+  if (t.includes("bread")) return "🍞";
+  if (t.includes("fruit") || t.includes("apple")) return "🍎";
+  return "🍲";
+}
+function make(tag, text, cls) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (cls) el.className = cls;
+  return el;
+}
+async function show() {
+  const items = await (await fetch("/donations")).json();
+  list.textContent = "";
+  for (const d of items) {
+    if (!d.place.toLowerCase().includes(area.value.toLowerCase())) continue;
+    const urgent = new Date(d.safe_until) - new Date() < 2 * 60 * 60 * 1000;
+    const li = make("li", "", urgent ? "urgent" : "");
+    const who = d.claimed_by ? " by " + d.claimed_by : "";
+    const text = (urgent ? "URGENT: " : "") + d.food + " (" + d.quantity + ") in " + d.place + ", safe until " + new Date(d.safe_until).toLocaleString() + ". " + d.status + who;
+    const map = make("a", "📍 Map");
+    map.href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(d.place);
+    map.target = "_blank";
+    li.append(make("span", picture(d.food), "pic"), make("span", text, "text"), map);
+    const next = { Posted: "Claimed", Claimed: "Delivered" }[d.status];
+    if (next) {
+      const button = make("button", "Mark " + next);
+      button.onclick = async () => {
+        let name = "";
+        if (next === "Claimed") {
+          name = prompt("Your NGO or volunteer name");
+          if (!name) return;
+        }
+        await fetch("/donations/" + d.id + "/" + next, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name })
+        });
+        show();
+      };
+      li.append(button);
+    }
+    list.append(li);
+  }
+  if (!list.children.length) list.textContent = "No food here yet. Add some on the Donate page.";
+}
+area.oninput = show;
+show();
+</script>

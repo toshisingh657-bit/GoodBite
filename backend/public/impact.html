@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GoodBite</title>
+<link rel="stylesheet" href="style.css">
+<body>
+<header><div class="pics">🌍 💚 🍽️</div><h1>Our impact</h1><p>Food that reached people.</p></header>
+<main>
+<div class="cards">
+<div><span>📦</span><div id="count">Loading</div></div>
+<div><span>🍽️</span><div id="total">Loading</div></div>
+</div>
+</main>
+<script src="nav.js"></script>
+<script>
+fetch("/impact").then(r => r.text()).then(html => {
+  const lines = new DOMParser().parseFromString(html, "text/html").querySelectorAll("p");
+  count.textContent = lines[0].textContent;
+  total.textContent = lines[1].textContent;
+});
+</script>
