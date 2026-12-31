@@ -2,13 +2,12 @@ const express = require("express");
 const { DatabaseSync } = require("node:sqlite");
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: "1mb" }));
 app.use(express.static("public"));
 
 const db = new DatabaseSync("donations.db");
 db.exec("CREATE TABLE IF NOT EXISTS donations (id INTEGER PRIMARY KEY, food TEXT, quantity INTEGER, place TEXT, safe_until TEXT, status TEXT DEFAULT 'Posted', claimed_by TEXT)");
-
-app.get("/", (req, res) => res.redirect("/donate.html"));
+db.exec("CREATE TABLE IF NOT EXISTS reviews (id INTEGER PRIMARY KEY, who TEXT, stars INTEGER, comment TEXT, photo TEXT)");
 
 app.get("/donations", (req, res) => {
   const now = new Date().toISOString();
@@ -38,7 +37,19 @@ app.post("/donations/:id/:status", (req, res) => {
 
 app.get("/impact", (req, res) => {
   const row = db.prepare("SELECT COUNT(*) AS count, TOTAL(quantity) AS total FROM donations WHERE status = 'Delivered'").get();
-  res.send("<h1>GoodBite Impact</h1><p>Donations delivered: " + row.count + "</p><p>Total quantity: " + row.total + "</p><a href='/donate.html'>Back</a>");
+  res.send("<p>Donations delivered: " + row.count + "</p><p>Total quantity: " + row.total + "</p>");
+});
+
+app.get("/reviews", (req, res) => {
+  res.json(db.prepare("SELECT * FROM reviews ORDER BY id DESC LIMIT 20").all());
+});
+
+app.post("/reviews", (req, res) => {
+  const { who, stars, comment, photo } = req.body || {};
+  if (!who || !comment || !(stars >= 1 && stars <= 5)) return res.status(400).send("name, stars and review needed");
+  if (photo && !String(photo).startsWith("data:image/jpeg;base64,")) return res.status(400).send("bad photo");
+  db.prepare("INSERT INTO reviews (who, stars, comment, photo) VALUES (?, ?, ?, ?)").run(who, stars, comment, photo || "");
+  res.json({ ok: true });
 });
 
 const port = process.env.PORT || 3000;

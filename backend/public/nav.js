@@ -1,7 +1,7 @@
 const page = location.pathname.split("/").pop().replace(".html", "") || "index";
 document.body.dataset.page = page;
 const nav = document.createElement("nav");
-for (const [id, label] of [["index","🏠 Home"],["donate","🍱 Donate"],["find","🔍 Find food"],["impact","📊 Impact"],["about","💚 About"]]) {
+for (const [id, label] of [["index","🏠 Home"],["donate","🍱 Donate"],["find","🔍 Find food"],["reviews","⭐ Reviews"],["impact","📊 Impact"],["about","💚 About"]]) {
   const a = document.createElement("a");
   a.href = id + ".html";
   a.textContent = label;

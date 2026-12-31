@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GoodBite reviews</title>
+<link rel="stylesheet" href="style.css">
+<body>
+<header><div class="pics">📸 ⭐ 😊</div><h1>Reviews</h1><p>Share your experience.</p></header>
+<main>
+  <form id="form">
+    <input id="who" placeholder="Your name" required maxlength="40">
+    <input id="stars" type="number" min="1" max="5" placeholder="Stars (1 to 5)" required>
+    <input id="comment" placeholder="Your review" required maxlength="300">
+    <label>Photo (optional) <input id="photo" type="file" accept="image/*"></label>
+    <button>Post review</button>
+  </form>
+  <ul id="list"></ul>
+</main>
+<script src="nav.js"></script>
+<script>
+async function shrink(file) {
+  const img = await createImageBitmap(file);
+  const scale = Math.min(1, 600 / Math.max(img.width, img.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = img.width * scale;
+  canvas.height = img.height * scale;
+  canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", 0.7);
+}
+
+async function show() {
+  const items = await (await fetch("/reviews")).json();
+  list.textContent = "";
+  for (const r of items) {
+    const li = document.createElement("li");
+    const text = document.createElement("span");
+    text.className = "text";
+    text.textContent = "⭐".repeat(r.stars) + " " + r.who + ": " + r.comment;
+    li.append(text);
+    if (r.photo) {
+      const img = document.createElement("img");
+      img.src = r.photo;
+      img.style.cssText = "max-width:100%;border-radius:14px";
+      li.append(img);
+    }
+    list.append(li);
+  }
+}
+
+form.onsubmit = async (e) => {
+  e.preventDefault();
+  const file = photo.files[0];
+  const res = await fetch("/reviews", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ who: who.value, stars: Number(stars.value), comment: comment.value, photo: file ? await shrink(file) : "" })
+  });
+  if (!res.ok) return alert("Not saved: " + await res.text());
+  form.reset();
+  show();
+};
+
+show();
+</script>
