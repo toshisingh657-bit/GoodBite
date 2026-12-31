@@ -6,16 +6,42 @@
 <body>
 <header><div class="pics">🍚 🍞 🫓</div><h1>Donate food</h1><p>Tell us what you can share.</p></header>
 <main>
-<form id="form">
-<input id="food" placeholder="Food, like rice or bread" required>
-<input id="quantity" type="number" min="1" placeholder="Quantity" required>
-<input id="place" placeholder="Pickup area and city" required>
-<label>Safe until <input id="until" type="datetime-local" required></label>
-<button>Donate</button>
-</form>
+  <form id="form">
+    <div>
+      <button type="button" data-food="Rice">🍚 Rice</button>
+      <button type="button" data-food="Bread">🍞 Bread</button>
+      <button type="button" data-food="Roti">🫓 Roti</button>
+      <button type="button" data-food="Fruits">🍎 Fruits</button>
+    </div>
+    <input id="food" placeholder="Food" required>
+    <input id="quantity" type="number" min="1" placeholder="Quantity (servings)" required>
+    <input id="place" placeholder="Pickup area and city" required>
+    <label>Safe until <input id="until" type="datetime-local" required></label>
+    <div>
+      <button type="button" data-hours="1">In 1 hour</button>
+      <button type="button" data-hours="2">In 2 hours</button>
+      <button type="button" data-hours="4">In 4 hours</button>
+    </div>
+    <label><input type="checkbox" required style="width:auto"> The food is fresh, covered and safe to eat</label>
+    <button>Donate</button>
+  </form>
 </main>
 <script src="nav.js"></script>
 <script>
+try { place.value = localStorage.getItem("place") || ""; } catch {}
+
+for (const b of document.querySelectorAll("[data-food]")) {
+  b.onclick = () => food.value = b.dataset.food;
+}
+
+for (const b of document.querySelectorAll("[data-hours]")) {
+  b.onclick = () => {
+    const t = new Date(Date.now() + b.dataset.hours * 3600000);
+    t.setMinutes(t.getMinutes() - t.getTimezoneOffset()); // convert to your local time
+    until.value = t.toISOString().slice(0, 16);
+  };
+}
+
 form.onsubmit = async (e) => {
   e.preventDefault();
   const time = new Date(until.value);
@@ -26,6 +52,8 @@ form.onsubmit = async (e) => {
     body: JSON.stringify({ food: food.value, quantity: Number(quantity.value), place: place.value, safe_until: time.toISOString() })
   });
   if (!res.ok) return alert("Not saved: " + await res.text());
+  try { localStorage.setItem("place", place.value); } catch {}
+  alert("Thank you! Your food is posted.");
   location.href = "find.html";
 };
 </script>

@@ -6,16 +6,38 @@
 <body>
 <header><div class="pics">🌍 💚 🍽️</div><h1>Our impact</h1><p>Food that reached people.</p></header>
 <main>
-<div class="cards">
-<div><span>📦</span><div id="count">Loading</div></div>
-<div><span>🍽️</span><div id="total">Loading</div></div>
-</div>
+  <div class="cards">
+    <div><span>📦</span><div id="count">0</div>donations delivered</div>
+    <div><span>🍽️</span><div id="total">0</div>total quantity</div>
+    <div><span>🏅</span><div id="badge">Starter</div>our badge</div>
+  </div>
+
+  <h2>Goal: 100 servings</h2>
+  <progress id="bar" max="100" value="0" style="width:100%;height:30px"></progress>
+  <p id="left"></p>
+
+  <h2>Badges</h2>
+  <ul>
+    <li>🌱 Starter: under 25 servings</li>
+    <li>🌟 Helper: 25 servings or more</li>
+    <li>🏆 Hero: 100 servings or more</li>
+  </ul>
+
+  <p><a id="share" target="_blank">💬 Share our impact on WhatsApp</a></p>
 </main>
 <script src="nav.js"></script>
 <script>
-fetch("/impact").then(r => r.text()).then(html => {
+async function load() {
+  const html = await (await fetch("/impact")).text();
   const lines = new DOMParser().parseFromString(html, "text/html").querySelectorAll("p");
-  count.textContent = lines[0].textContent;
-  total.textContent = lines[1].textContent;
-});
+  const posts = Number(lines[0].textContent.split(": ")[1]);
+  const servings = Number(lines[1].textContent.split(": ")[1]);
+  count.textContent = posts;
+  total.textContent = servings;
+  bar.value = servings;
+  left.textContent = servings >= 100 ? "Goal reached! 🎉" : (100 - servings) + " servings to go";
+  badge.textContent = servings >= 100 ? "Hero" : servings >= 25 ? "Helper" : "Starter";
+  share.href = "https://wa.me/?text=" + encodeURIComponent("GoodBite has delivered " + servings + " servings of surplus food!");
+}
+load();
 </script>

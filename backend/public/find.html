@@ -6,37 +6,52 @@
 <body>
 <header><div class="pics">🥘 📍 🛵</div><h1>Find food</h1><p>Claim it before it spoils.</p></header>
 <main>
-<input id="area" placeholder="Search by area">
-<ul id="list"></ul>
+  <input id="area" placeholder="Search by food or area">
+  <p>
+    <button data-filter="All">All</button>
+    <button data-filter="Urgent">⏰ Urgent</button>
+    <button data-filter="Posted">Available</button>
+    <button data-filter="Claimed">Claimed</button>
+  </p>
+  <h3 id="summary"></h3>
+  <ul id="list"></ul>
 </main>
 <script src="nav.js"></script>
 <script>
-function picture(text) {
-  const t = text.toLowerCase();
-  if (t.includes("rice")) return "🍚";
-  if (t.includes("bread")) return "🍞";
-  if (t.includes("fruit") || t.includes("apple")) return "🍎";
-  return "🍲";
-}
+let filter = "All";
+
 function make(tag, text, cls) {
   const el = document.createElement(tag);
   el.textContent = text;
   if (cls) el.className = cls;
   return el;
 }
+
 async function show() {
   const items = await (await fetch("/donations")).json();
   list.textContent = "";
   for (const d of items) {
-    if (!d.place.toLowerCase().includes(area.value.toLowerCase())) continue;
-    const urgent = new Date(d.safe_until) - new Date() < 2 * 60 * 60 * 1000;
-    const li = make("li", "", urgent ? "urgent" : "");
+    const left = Math.floor((new Date(d.safe_until) - new Date()) / 60000);
+    const urgent = left < 120;
+    if (filter === "Urgent" && !urgent) continue;
+    if ((filter === "Posted" || filter === "Claimed") && d.status !== filter) continue;
+    if (!(d.food + " " + d.place).toLowerCase().includes(area.value.toLowerCase())) continue;
+
+    const time = Math.floor(left / 60) + "h " + (left % 60) + "m left";
     const who = d.claimed_by ? " by " + d.claimed_by : "";
-    const text = (urgent ? "URGENT: " : "") + d.food + " (" + d.quantity + ") in " + d.place + ", safe until " + new Date(d.safe_until).toLocaleString() + ". " + d.status + who;
+    const info = d.food + " (" + d.quantity + ") in " + d.place + ", " + time + ". " + d.status + who;
+    const li = make("li", "", urgent ? "urgent" : "");
+
     const map = make("a", "📍 Map");
     map.href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(d.place);
     map.target = "_blank";
-    li.append(make("span", picture(d.food), "pic"), make("span", text, "text"), map);
+
+    const share = make("a", "💬 Share");
+    share.href = "https://wa.me/?text=" + encodeURIComponent("GoodBite food: " + info);
+    share.target = "_blank";
+
+    li.append(make("span", urgent ? "⏰" : "🍲", "pic"), make("span", info, "text"), map, share);
+
     const next = { Posted: "Claimed", Claimed: "Delivered" }[d.status];
     if (next) {
       const button = make("button", "Mark " + next);
@@ -57,8 +72,13 @@ async function show() {
     }
     list.append(li);
   }
-  if (!list.children.length) list.textContent = "No food here yet. Add some on the Donate page.";
+  summary.textContent = filter + ": " + list.children.length + " food post(s)";
+}
+
+for (const b of document.querySelectorAll("[data-filter]")) {
+  b.onclick = () => { filter = b.dataset.filter; show(); };
 }
 area.oninput = show;
 show();
+setInterval(show, 60000); // update the time left every minute
 </script>
