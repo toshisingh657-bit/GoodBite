@@ -1,20 +1,32 @@
-*{box-sizing:border-box}
-body{margin:0;font-family:"Trebuchet MS",sans-serif;background:#f3faec;color:#173d2a;font-size:18px}
-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:12px;background:#0f4d3a}
-nav a{color:#fff;text-decoration:none;padding:8px 16px;border-radius:30px}
-nav a.on,nav a:hover{background:#ffb300;color:#173d2a}
-header{text-align:center;color:#fff;padding:44px 20px;background:linear-gradient(135deg,#1b7a46,#0f4d3a);border-radius:0 0 40px 40px}
-header h1{font-size:clamp(36px,9vw,64px);margin:8px 0}
-.pics{font-size:clamp(44px,11vw,80px)}
-main{max-width:760px;margin:auto;padding:24px 18px}
-.cards{display:flex;flex-wrap:wrap;gap:14px}
-.cards>*{flex:1 1 200px;text-align:center;padding:22px;border-radius:24px;background:#ffe9b0;color:inherit;text-decoration:none}
-.cards>*:nth-child(2){background:#d9f0c8}.cards>*:nth-child(3){background:#ffd6cf}
-.cards span{display:block;font-size:56px}
-form{background:#fff;padding:24px;border-radius:24px;border-top:10px solid #ffb300;display:grid;gap:12px}
-input{width:100%;padding:12px;border:2px solid #cfe5c4;border-radius:12px;font:inherit}
-button{background:#e53935;color:#fff;border:0;border-radius:30px;padding:10px 22px;font:inherit;font-weight:bold;cursor:pointer}
-ul{list-style:none;padding:0}
-li{display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:#fff;margin-top:14px;padding:16px;border-radius:20px;border:3px solid #9ccc65}
-li.urgent{border-color:#e53935;background:#ffebee}
-li .pic{font-size:46px}li .text{flex:1 1 220px}
+@import url("https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&display=swap");
+* { box-sizing: border-box; }
+body { --a:#1b7a46; --b:#0f4d3a; --bg:#f3faec; margin:0; font-family:"Baloo 2",sans-serif; background:var(--bg); color:#1f2a24; font-size:18px; }
+body[data-page=donate] { --a:#ff8f00; --b:#d84315; --bg:#fff5e6; }
+body[data-page=find] { --a:#8e24aa; --b:#4527a0; --bg:#f6effc; }
+body[data-page=impact] { --a:#0288d1; --b:#00695c; --bg:#e8f7fb; }
+body[data-page=about] { --a:#e91e63; --b:#ad1457; --bg:#fff0f5; }
+nav { position:sticky; top:0; z-index:5; display:flex; flex-wrap:wrap; justify-content:center; gap:6px; padding:12px; background:var(--b); }
+nav a { color:#fff; text-decoration:none; padding:6px 16px; border-radius:30px; }
+nav a.on, nav a:hover { background:#fff; color:var(--b); }
+header { text-align:center; color:#fff; padding:50px 20px 80px; background:linear-gradient(135deg,var(--a),var(--b)); clip-path:ellipse(130% 100% at 50% 0); }
+header h1 { font-size:clamp(42px,10vw,76px); margin:0; line-height:1.1; }
+.pics { font-size:clamp(46px,11vw,84px); animation:float 3s ease-in-out infinite; }
+@keyframes float { 50% { transform:translateY(-12px); } }
+main { max-width:800px; margin:auto; padding:24px 18px 60px; animation:rise .7s ease; }
+@keyframes rise { from { opacity:0; transform:translateY(30px); } }
+.cards { display:flex; flex-wrap:wrap; gap:16px; }
+.cards > * { flex:1 1 200px; text-align:center; padding:28px; border-radius:28px; background:#fff; color:inherit; text-decoration:none; font-size:22px; border-bottom:8px solid var(--a); box-shadow:0 8px 24px #0001; transition:transform .25s; }
+.cards > *:hover { transform:translateY(-8px) rotate(-1deg); }
+.cards span { display:block; font-size:64px; }
+#count, #total { font-size:28px; font-weight:800; color:var(--b); }
+form { background:#fff; padding:28px; border-radius:28px; display:grid; gap:14px; box-shadow:0 12px 36px #0002; }
+input { width:100%; padding:13px; border:2px solid #ddd; border-radius:14px; font:inherit; }
+input:focus { border-color:var(--a); outline:none; }
+button { background:linear-gradient(135deg,var(--a),var(--b)); color:#fff; border:0; border-radius:30px; padding:11px 24px; font:inherit; font-weight:800; cursor:pointer; }
+ul { list-style:none; padding:0; }
+li { display:flex; flex-wrap:wrap; align-items:center; gap:12px; background:#fff; margin-top:16px; padding:18px; border-radius:22px; border-left:10px solid var(--a); box-shadow:0 6px 18px #0001; }
+li.urgent { border-left-color:#e53935; background:#ffebee; animation:pulse 1.5s infinite; }
+@keyframes pulse { 50% { box-shadow:0 0 0 7px #e5393533; } }
+li .pic { font-size:50px; }
+li .text { flex:1 1 220px; }
+footer { text-align:center; padding:24px; background:var(--b); color:#fff; }

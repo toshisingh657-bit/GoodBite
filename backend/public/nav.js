@@ -1,9 +1,14 @@
+const page = location.pathname.split("/").pop().replace(".html", "") || "index";
+document.body.dataset.page = page;
 const nav = document.createElement("nav");
-for (const [href, label] of [["index.html","🏠 Home"],["donate.html","🍱 Donate"],["find.html","🔍 Find food"],["impact.html","📊 Impact"],["about.html","💚 About"]]) {
+for (const [id, label] of [["index","🏠 Home"],["donate","🍱 Donate"],["find","🔍 Find food"],["impact","📊 Impact"],["about","💚 About"]]) {
   const a = document.createElement("a");
-  a.href = href;
+  a.href = id + ".html";
   a.textContent = label;
-  if (location.pathname.endsWith(href) || (location.pathname === "/" && href === "index.html")) a.className = "on";
+  if (id === page) a.className = "on";
   nav.append(a);
 }
 document.body.prepend(nav);
+const footer = document.createElement("footer");
+footer.textContent = "GoodBite 💚 Share food, not waste.";
+document.body.append(footer);
